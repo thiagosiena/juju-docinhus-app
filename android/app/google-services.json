@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "771263245355",
+    "project_id": "juju-docinhus-app",
+    "storage_bucket": "juju-docinhus-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771263245355:android:eb03b18559c17128f10e6e",
+        "android_client_info": {
+          "package_name": "com.example.juju_docinhus_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM1w35B3u0Z8U0MBSrFF9EtBZ6YgkR8kg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
