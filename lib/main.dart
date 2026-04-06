@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'firebase_options.dart';
+import 'package:flutter/gestures.dart';
 import 'services/auth_service.dart';
 import 'providers/cart_provider.dart';
 import 'screens/auth/login_screen.dart';
@@ -39,6 +40,7 @@ class MyApp extends StatelessWidget {
       title: 'Juju Docinhus',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      scrollBehavior: MobileScrollBehavior(),
       locale: DevicePreview.locale(context), 
       builder: DevicePreview.appBuilder, 
       
@@ -60,4 +62,13 @@ class AuthWrapper extends StatelessWidget {
 
     return const LoginScreen();
   }
+}
+
+class MobileScrollBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+      };
 }
