@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:device_preview/device_preview.dart';
@@ -17,7 +18,7 @@ void main() async {
 
   runApp(
     DevicePreview(
-      enabled: true,
+      enabled: kIsWeb,
       builder: (context) => MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => AuthService()),
@@ -38,8 +39,9 @@ class MyApp extends StatelessWidget {
       title: 'Juju Docinhus',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
+      locale: DevicePreview.locale(context), 
+      builder: DevicePreview.appBuilder, 
+      
       home: const AuthWrapper(), 
     );
   }
