@@ -43,7 +43,7 @@ O aplicativo foi desenvolvido com foco em performance e usabilidade, seguindo as
       <br><b>Autenticação Segura</b>
     </td>
     <td align="center">
-      <img src="screenshots/homescreen.jpg" width="100%" />
+      <img src="screenshots/homescreen.png" width="100%" />
       <br><b>Catálogo / Cardápio</b>
     </td>
   </tr>
