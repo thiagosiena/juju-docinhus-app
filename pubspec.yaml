@@ -24,5 +24,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - .env
+  # O .env NÃO é mais um asset obrigatório.
+  #
+  # Motivo: ele está no .gitignore, então um clone limpo não tinha o arquivo e
+  # o `flutter build` falhava com "asset not found" antes mesmo de compilar.
+  # Além disso, asset não é segredo: o arquivo ia inteiro dentro do APK.
+  #
+  # A configuração agora entra em tempo de compilação:
+  #   flutter build apk --dart-define=API_URL=https://api.thiagosiena.com
+  #
+  # Para usar .env localmente, crie o arquivo e reative a linha abaixo:
+  # assets:
+  #   - .env

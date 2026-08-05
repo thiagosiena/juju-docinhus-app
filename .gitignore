@@ -47,3 +47,5 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# .env.example precisa ser versionado (o .env* acima o bloquearia)
+!.env.example

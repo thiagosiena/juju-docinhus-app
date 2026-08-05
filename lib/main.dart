@@ -15,7 +15,14 @@ import 'theme/app_theme.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await dotenv.load(fileName: ".env");
+  // O .env é OPCIONAL. Antes, um clone sem o arquivo derrubava o app já no
+  // boot (tela branca), porque load() lança quando o asset não existe.
+  // A configuração real vem de --dart-define; o .env é só conveniência local.
+  try {
+    await dotenv.load(fileName: ".env");
+  } catch (e) {
+    debugPrint('[main] .env não carregado ($e). Usando --dart-define/padrões.');
+  }
 
   runApp(
     DevicePreview(
