@@ -77,8 +77,7 @@ O aplicativo foi desenvolvido com foco em performance e usabilidade, seguindo as
 Este aplicativo mobile faz parte de um ecossistema projetado e desenvolvido de ponta a ponta (Full-Stack) como requisito de avaliação prática para o curso de **Engenharia da Computação** da **Universidade de Ribeirão Preto (UNAERP)**.
 
 * **Disciplina:** Prática Extensionista VIII
-* **Desenvolvedores Full-Stack:** * Thiago Salata Siena
-  * Pedro Borges Casaroti
+* **Desenvolvedor Full-Stack:** * Thiago Salata Siena
 * **Professor Orientador:** Rodrigo de Oliveira Plotze
 
 <br>
