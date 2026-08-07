@@ -15,7 +15,11 @@ class ApiService {
   // Antes o código caía em http://10.0.2.2:8000, que é o loopback do emulador
   // Android: no aparelho de um cliente real isso nunca responde, e o app só
   // mostrava "Falha na conexão" sem pista nenhuma do motivo.
-  static const String _releaseFallback = 'https://api.thiagosiena.com';
+  //
+  // ATENÇÃO ao trocar esta URL: api.thiagosiena.com NÃO serve esta API.
+  // Aquele domínio responde /api/health, mas devolve 404 em /categorias e nos
+  // demais endpoints do Juju — é outro serviço. Só o host abaixo atende o app.
+  static const String _releaseFallback = 'https://juju-docinhus-api.onrender.com';
 
   String get baseUrl {
     for (final raw in [_dartDefineUrl, _dotenvUrl()]) {

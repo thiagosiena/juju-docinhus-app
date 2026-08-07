@@ -76,7 +76,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '• Thiago Siena\n• Pedro Casaroti',
+                    '• Thiago Siena',
                     style: TextStyle(fontSize: 15, height: 1.5),
                   ),
                   Divider(height: 32),
