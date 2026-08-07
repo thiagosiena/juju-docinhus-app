@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- OBRIGATÓRIO. O template do Flutter só declara INTERNET nos manifests de
+         debug e profile (android/app/src/debug e /profile), porque são os que o
+         hot reload usa. Este aqui é o único que vale no build de RELEASE.
+         Sem esta linha o APK publicado não abre conexão nenhuma e todo request
+         morre — o app sobe normal e só falha na hora de carregar os produtos.
+         Não remover. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="juju_docinhus_app"
         android:name="${applicationName}"

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -11,15 +12,21 @@ class ApiService {
   // (URL da API), nunca para segredo — nada de SECRET_KEY ou senha neste arquivo.
   static const String _dartDefineUrl = String.fromEnvironment('API_URL');
 
-  // Usado quando nada foi configurado num build de RELEASE.
-  // Antes o código caía em http://10.0.2.2:8000, que é o loopback do emulador
-  // Android: no aparelho de um cliente real isso nunca responde, e o app só
-  // mostrava "Falha na conexão" sem pista nenhuma do motivo.
+  // Usado quando nada foi configurado, em QUALQUER modo (release e debug).
+  //
+  // Antes esse padrão só valia em release; no debug o código caía em
+  // http://10.0.2.2:8000, que é o loopback do emulador Android. Rodando pelo
+  // Android Studio num celular de verdade — ou no emulador sem o backend local
+  // de pé — isso nunca responde, e o app só dizia "Falha na conexão" sem pista
+  // nenhuma. Apontar para a API hospedada é o padrão que sempre funciona.
+  //
+  // Quem quiser backend local sobrescreve, sem tocar neste arquivo:
+  //   flutter run --dart-define=API_URL=http://10.0.2.2:8000
   //
   // ATENÇÃO ao trocar esta URL: api.thiagosiena.com NÃO serve esta API.
   // Aquele domínio responde /api/health, mas devolve 404 em /categorias e nos
   // demais endpoints do Juju — é outro serviço. Só o host abaixo atende o app.
-  static const String _releaseFallback = 'https://juju-docinhus-api.onrender.com';
+  static const String _defaultApiUrl = 'https://juju-docinhus-api.onrender.com';
 
   String get baseUrl {
     for (final raw in [_dartDefineUrl, _dotenvUrl()]) {
@@ -31,15 +38,11 @@ class ApiService {
       if (cleaned.isNotEmpty) return cleaned;
     }
 
-    if (kReleaseMode) {
-      debugPrint(
-        '[ApiService] API_URL não configurada neste build. '
-        'Usando $_releaseFallback. Passe --dart-define=API_URL=... no build.',
-      );
-      return _releaseFallback;
-    }
-
-    return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
+    debugPrint(
+      '[ApiService] API_URL não configurada. Usando o padrão $_defaultApiUrl. '
+      'Para apontar para outro backend: --dart-define=API_URL=...',
+    );
+    return _defaultApiUrl;
   }
 
   /// dotenv.get lança se load() não rodou (ex.: .env fora do bundle).
@@ -52,40 +55,77 @@ class ApiService {
     }
   }
 
-  Future<List<dynamic>> getCategorias() async {
-    try {
-      final targetUrl = '$baseUrl/categorias';
-      final response = await http.get(Uri.parse(targetUrl));
+  /// O plano free do Render derruba o serviço por inatividade e o primeiro
+  /// request depois disso paga o custo de acordar a instância (dezenas de
+  /// segundos). Por isso o timeout é folgado: apertado demais transforma um
+  /// cold start normal em erro na cara do cliente.
+  static const Duration _timeout = Duration(seconds: 60);
 
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        throw Exception('Erro HTTP ${response.statusCode}');
-      }
+  Future<List<dynamic>> getCategorias() async {
+    final targetUrl = '$baseUrl/categorias';
+
+    // Falha de REDE e falha do SERVIDOR são coisas diferentes e ficam em
+    // blocos separados de propósito. Juntar as duas num "Falha na conexão"
+    // genérico foi o que escondeu um 404 (URL errada) e um APK sem permissão
+    // de INTERNET — sintoma idêntico, causas completamente distintas.
+    final http.Response response;
+    try {
+      response = await http.get(Uri.parse(targetUrl)).timeout(_timeout);
+    } on TimeoutException {
+      debugPrint('[ApiService] timeout ($_timeout) em GET $targetUrl');
+      throw Exception('O servidor demorou demais para responder. Tente de novo.');
     } catch (e) {
+      debugPrint('[ApiService] erro de rede em GET $targetUrl -> $e');
       throw Exception('Falha na conexão com o servidor.');
+    }
+
+    if (response.statusCode != 200) {
+      debugPrint('[ApiService] GET $targetUrl -> HTTP ${response.statusCode}');
+      throw Exception('O servidor respondeu ${response.statusCode}.');
+    }
+
+    try {
+      return jsonDecode(response.body) as List<dynamic>;
+    } catch (e) {
+      debugPrint('[ApiService] resposta ilegível de $targetUrl -> $e');
+      throw Exception('O servidor devolveu uma resposta inesperada.');
     }
   }
 
   Future<void> finalizarPedido(String cliente, int mesa, List<Map<String, dynamic>> itens) async {
-    try {
-      final targetUrl = '$baseUrl/pedidos';
-      
-      final response = await http.post(
-        Uri.parse(targetUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'cliente': cliente,
-          'mesa': mesa,
-          'itens': itens,
-        }),
-      );
+    final targetUrl = '$baseUrl/pedidos';
 
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception('Erro ao processar pedido. Status: ${response.statusCode}');
-      }
+    final http.Response response;
+    try {
+      response = await http
+          .post(
+            Uri.parse(targetUrl),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'cliente': cliente,
+              'mesa': mesa,
+              'itens': itens,
+            }),
+          )
+          .timeout(_timeout);
+    } on TimeoutException {
+      // Num POST o timeout é ambíguo: o pedido pode ter sido gravado e só a
+      // resposta se perdeu. Não afirme que falhou — mandar o cliente refazer
+      // pode gerar pedido duplicado na cozinha.
+      debugPrint('[ApiService] timeout ($_timeout) em POST $targetUrl');
+      throw Exception(
+        'Não deu para confirmar o pedido. Antes de repetir, verifique se ele já entrou.',
+      );
     } catch (e) {
+      debugPrint('[ApiService] erro de rede em POST $targetUrl -> $e');
       throw Exception('Falha ao enviar o pedido para o servidor.');
+    }
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      debugPrint(
+        '[ApiService] POST $targetUrl -> HTTP ${response.statusCode} ${response.body}',
+      );
+      throw Exception('Erro ao processar o pedido (${response.statusCode}).');
     }
   }
 }
