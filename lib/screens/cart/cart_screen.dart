@@ -15,14 +15,27 @@ class CartScreen extends StatefulWidget {
 class _CartScreenState extends State<CartScreen> {
   final Map<String, Uint8List> _imageCache = {};
 
-  Widget _buildImagemBase64(String itemId, String? base64String) {
-    if (base64String == null || base64String.trim().isEmpty) {
+  /// `fonte` é a URL da foto ou, em item antigo do carrinho, o base64.
+  Widget _buildImagem(String itemId, String? fonte) {
+    if (fonte == null || fonte.trim().isEmpty) {
       return const Icon(
         Icons.image_not_supported,
         size: 50,
         color: Colors.grey,
       );
     }
+
+    if (fonte.startsWith('http')) {
+      return Image.network(
+        fonte,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+      );
+    }
+
+    final base64String = fonte;
 
     if (_imageCache.containsKey(itemId)) {
       return Image.memory(
@@ -107,7 +120,7 @@ class _CartScreenState extends State<CartScreen> {
                                 child: SizedBox(
                                   width: 80,
                                   height: 80,
-                                  child: _buildImagemBase64(
+                                  child: _buildImagem(
                                     item.id,
                                     item.imagem,
                                   ),

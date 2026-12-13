@@ -17,6 +17,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ApiService _apiService = ApiService();
+  // Lido uma vez: o getter loga um aviso a cada chamada quando nada foi
+  // configurado, e a foto de cada cartão o chamaria de novo.
+  late final String _apiBase = _apiService.baseUrl;
   late Future<List<dynamic>> _categoriasFuture;
   String? _categoriaAtivaId;
   final Map<String, Uint8List> _imageCache = {};
@@ -27,10 +30,29 @@ class _HomeScreenState extends State<HomeScreen> {
     _categoriasFuture = _apiService.getCategorias();
   }
 
-  Widget _buildImagemBase64(String itemId, String? base64String) {
-    if (base64String == null || base64String.trim().isEmpty) {
+  /// A foto tem URL própria na API (`imagem_url`, relativa). O base64 fica
+  /// como reserva para a API antiga e para itens que já estavam no carrinho.
+  String? _fonteDaImagem(dynamic produto) {
+    final url = produto['imagem_url'];
+    if (url is String && url.isNotEmpty) return '$_apiBase$url';
+    return produto['imagem_base64'] as String?;
+  }
+
+  Widget _buildImagem(String itemId, String? fonte) {
+    if (fonte == null || fonte.trim().isEmpty) {
       return const Icon(Icons.image_not_supported, size: 50, color: Colors.grey);
     }
+
+    if (fonte.startsWith('http')) {
+      return Image.network(
+        fonte,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+      );
+    }
+
+    final base64String = fonte;
 
     if (_imageCache.containsKey(itemId)) {
       return Image.memory(
@@ -190,9 +212,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Expanded(
                                   child: ClipRRect(
                                     borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                                    child: _buildImagemBase64(
+                                    child: _buildImagem(
                                       produto['id'].toString(),
-                                      produto['imagem_base64'],
+                                      _fonteDaImagem(produto),
                                     ),
                                   ),
                                 ),
@@ -231,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               produto['id'].toString(),
                                               produto['nome'],
                                               (produto['preco'] as num).toDouble(),
-                                              produto['imagem_base64'] ?? '',
+                                              _fonteDaImagem(produto) ?? '',
                                             );
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(
